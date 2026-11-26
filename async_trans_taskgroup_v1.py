@@ -98,13 +98,16 @@ async def main():
 
 		if TRAN:
 
-			async with asyncio.TaskGroup() as tg:
-				task_txt_issue_name = tg.create_task(text_translator(txt_issue_name))
-				task_txt_issue_priority = tg.create_task(text_translator(txt_issue_priority))
-				task_txt_detected_urls = tg.create_task(text_translator(txt_detected_urls))
-				task_txt_entry = tg.create_task(text_translator(txt_entry))
-				task_txt_fix_head = tg.create_task(text_translator(txt_fix_head))
-				task_txt_h2_fix = tg.create_task(text_translator(txt_h2_fix))
+			try:
+				async with asyncio.TaskGroup() as tg:
+					task_txt_issue_name = tg.create_task(text_translator(txt_issue_name))
+					task_txt_issue_priority = tg.create_task(text_translator(txt_issue_priority))
+					task_txt_detected_urls = tg.create_task(text_translator(txt_detected_urls))
+					task_txt_entry = tg.create_task(text_translator(txt_entry))
+					task_txt_fix_head = tg.create_task(text_translator(txt_fix_head))
+					task_txt_h2_fix = tg.create_task(text_translator(txt_h2_fix))
+			except ExceptionGroup:
+				print('При выполнении группы задач произошла ошибка!!!')
 
 			txt_issue_name = task_txt_issue_name.result()
 			txt_issue_priority = task_txt_issue_priority.result()
@@ -113,7 +116,7 @@ async def main():
 			txt_fix_head = task_txt_fix_head.result()
 			txt_h2_fix = task_txt_h2_fix.result()
 
-			await asyncio.sleep(1)
+			await asyncio.sleep(2)
 
 		print(txt_issue_name)
 		print(txt_h2_fix)
