@@ -1,11 +1,11 @@
 import asyncio
-import deepl
 import os
-import time
+import deepl
 import logging
 import pandas as pd
 from docx import Document
 from dotenv import load_dotenv
+from docx.shared import RGBColor
 
 
 SITE_NAME = 'welwet'
@@ -19,6 +19,11 @@ DOC_NEW = f'E:\\Work\\Audit_projects\\ScreaF2Word\\tech-seo-audit-{SITE_NAME}.do
 SRC = 'EN'
 DEST = 'RU'
 TRAN = True
+
+PRIORITY_COLORS = {
+    'HIGH': RGBColor(0xC0, 0x00, 0x00),    # красный
+    'MEDIUM': RGBColor(0xE3, 0x6C, 0x09),  # оранжевый
+}
 
 logging.basicConfig()
 logging.getLogger('deepl').setLevel(logging.DEBUG)
@@ -41,7 +46,12 @@ def _sync_translate_worker(text: str) -> str:
 	Эта функция выполняет синхронный запрос.
 	Она будет вызываться в отдельном потоке, чтобы не блокировать главный цикл.
 	"""
-	trans_result = deepl_client.translate_text(text, source_lang=SRC, target_lang=DEST)
+	try:
+		trans_result = deepl_client.translate_text(text, source_lang=SRC, target_lang=DEST)
+	except deepl.AuthorizationException:
+		print('Ошибка авторизации в DEEPL!!!')
+	except deepl.DeepLException:
+		print('Ошибка при работе с DEEPL!!!')
 
 	if trans_result.detected_source_lang != SRC:
 		raise SourceLangError()
@@ -49,7 +59,7 @@ def _sync_translate_worker(text: str) -> str:
 	return trans_result.text
 
 
-async def text_translator(text):
+async def text_translator(text: str):
 	"""
 	    Асинхронная функция, которую мы будем вызывать с await.
 	    Она делегирует тяжелую сетевую задачу в фоновый поток.
@@ -58,7 +68,6 @@ async def text_translator(text):
 		# asyncio.to_thread запускает синхронную функцию в отдельном потоке
 		# и возвращает управление главному циклу, пока поток работает
 		result = await asyncio.to_thread(_sync_translate_worker, text)
-		return result
 
 	except SourceLangError as err:
 		print(f"⚠️ Ошибка языка: {err}. Текст оставлен без изменений.")
@@ -66,6 +75,8 @@ async def text_translator(text):
 	except Exception as ex:
 		print(f"❌ Ошибка перевода: {ex}. Текст оставлен без изменений.")
 		return text  # Возвращаем исходный текст для надежности
+
+	return result
 
 
 async def main():
@@ -79,6 +90,7 @@ async def main():
 	print(df1.Description)
 
 	doc = Document()
+	doc.styles['Normal'].font.name = 'Calibri' # тип шрифта для всего документа
 
 	idx = 1
 
@@ -122,9 +134,22 @@ async def main():
 		print(txt_h2_fix)
 
 		doc.add_heading(txt_issue_name, level=1)
-		doc.add_heading(f'{txt_issue_priority} | {txt_detected_urls}', level=3)
-		paragraph = doc.add_paragraph(txt_entry)
-		paragraph.style.font.name = 'Calibri'
+
+		# doc.add_heading(f'{txt_issue_priority} | {txt_detected_urls}', level=3)
+
+		heading = doc.add_heading(level=3)
+		priority_run = heading.add_run(txt_issue_priority)
+
+		color = PRIORITY_COLORS.get(priority.upper())
+		if color is not None:
+			priority_run.font.color.rgb = color
+			priority_run.font.bold = True
+
+		heading.add_run(f' | {txt_detected_urls}')
+
+	#	paragraph = doc.add_paragraph(txt_entry)
+		doc.add_paragraph(txt_entry)
+	#	paragraph.style.font.name = 'Calibri'
 		doc.add_heading(txt_fix_head, level=3)
 		doc.add_paragraph(txt_h2_fix)
 
