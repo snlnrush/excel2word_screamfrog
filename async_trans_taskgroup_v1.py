@@ -92,14 +92,18 @@ async def main():
 	doc = Document()
 	doc.styles['Normal'].font.name = 'Calibri' # тип шрифта для всего документа
 
-	idx = 1
+	#idx = 1
 
-	for issue, entry, priority, n_urls, h2_fix in zip(df1['Issue Name'], df1.Description, df1['Issue Priority'], df1['URLs'], df1['How To Fix']):
+	for idx, datas in enumerate(zip(df1['Issue Name'], df1['Issue Type'], df1.Description, df1['Issue Priority'], df1['URLs'], df1['How To Fix']), start=1):
+
+		issue, issue_type, entry, priority, n_urls, h2_fix = datas
+		print(f'Issue type: {issue_type}')
 		print(f'Issue name: {issue}')
 		print(f'(Issue Priority: {priority})')
 		print(entry)
 
 		txt_issue_name = f'{idx}. Issue name: "{issue.capitalize()}"'
+		txt_issue_type = f'Issue type: "{issue_type.capitalize()}'
 		txt_issue_priority = f'Issue priority: {priority.upper()}'
 		txt_detected_urls = f'Detected URLs: {n_urls}'
 		txt_entry = entry
@@ -113,6 +117,7 @@ async def main():
 			try:
 				async with asyncio.TaskGroup() as tg:
 					task_txt_issue_name = tg.create_task(text_translator(txt_issue_name))
+					task_txt_issue_type = tg.create_task(text_translator(txt_issue_type))
 					task_txt_issue_priority = tg.create_task(text_translator(txt_issue_priority))
 					task_txt_detected_urls = tg.create_task(text_translator(txt_detected_urls))
 					task_txt_entry = tg.create_task(text_translator(txt_entry))
@@ -122,6 +127,7 @@ async def main():
 				print('При выполнении группы задач произошла ошибка!!!')
 
 			txt_issue_name = task_txt_issue_name.result()
+			txt_issue_type = task_txt_issue_type.result()
 			txt_issue_priority = task_txt_issue_priority.result()
 			txt_detected_urls = task_txt_detected_urls.result()
 			txt_entry = task_txt_entry.result()
@@ -148,12 +154,13 @@ async def main():
 		heading.add_run(f' | {txt_detected_urls}')
 
 	#	paragraph = doc.add_paragraph(txt_entry)
+		doc.add_paragraph(txt_issue_type)
 		doc.add_paragraph(txt_entry)
 	#	paragraph.style.font.name = 'Calibri'
 		doc.add_heading(txt_fix_head, level=3)
 		doc.add_paragraph(txt_h2_fix)
 
-		idx += 1
+		# idx += 1
 
 	doc.save(DOC_NEW)
 
